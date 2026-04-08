@@ -10,13 +10,31 @@ export async function createQuickbooksBill(bill: any): Promise<ToolResponse<any>
     await quickbooksClient.authenticate();
     const quickbooks = quickbooksClient.getQuickbooks();
 
+    // Transform line items: nest AccountRef inside AccountBasedExpenseLineDetail
+    // as required by the QBO API
+    const transformedBill = {
+      ...bill,
+      Line: bill.Line?.map((line: any) => {
+        const { AccountRef, Description, Amount, DetailType } = line;
+        return {
+          Amount,
+          DetailType,
+          Description,
+          AccountBasedExpenseLineDetail: {
+            AccountRef,
+          },
+        };
+      }),
+    };
+
     return new Promise((resolve) => {
-      quickbooks.createBill(bill, (err: any, createdBill: any) => {
+      quickbooks.createBill(transformedBill, (err: any, createdBill: any) => {
         if (err) {
+          console.error('QBO createBill error:', JSON.stringify(err, null, 2));
           resolve({
             result: null,
             isError: true,
-            error: formatError(err),
+            error: `Error: ${JSON.stringify(err)}`,
           });
         } else {
           resolve({
