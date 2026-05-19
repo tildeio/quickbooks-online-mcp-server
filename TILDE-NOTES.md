@@ -19,6 +19,26 @@ git fetch upstream && git checkout main && git merge --ff-only upstream/main && 
 The Tilde layer (this file + `pnpm-lock.yaml`) lives on `tilde/local`, rebased
 onto `main` after each sync.
 
+## Known upstream caveats (as of 2026-05-19 sync to `ac4ac1b`)
+
+- **⚠️ Period-specific Balance Sheets are silently wrong on current `main`.**
+  Upstream commit `f48147f` (present on the `ac4ac1b` we synced to) removed
+  `start_date` from the balance-sheet handler based on a backwards hypothesis.
+  Consequence: requesting a balance sheet with only `end_date` (the normal
+  "year-end balance sheet" case) makes QBO **ignore `end_date` and return
+  today's year-to-date figures** instead of the requested period. The real fix
+  is upstream **PR #41** (auto-supplies `start_date`), still **open** as of
+  this writing. Until #41 merges and we re-sync: do **not** trust
+  `get_balance_sheet` for a historical/period date — cross-check against the
+  QBO web UI, or pass an explicit `start_date` so both params are sent.
+- **PR #41 also reworks auth** (per-call token refresh; "OAuth loop on empty
+  env vars" fix). When it merges it will reshape the auth model documented
+  below — re-read the OAuth section after the next sync that includes it.
+- **`npm ci` is broken on upstream `main`** (issue #52: `package.json` /
+  `package-lock.json` `@jest/globals` mismatch). Not an issue for us because
+  we use pnpm with a regenerated `pnpm-lock.yaml` — but do **not** switch this
+  fork to `npm ci` until upstream fixes its lockfile.
+
 ## Setup Notes
 
 ### Package manager
